@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Family Feed</title>
+    <style>
+        :root {
+            --primary: #a55eea; /* Family Purple */
+            --dark-bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --secondary-text: #888;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { width: 100%; max-width: 600px; }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        /* Post Creation Box */
+        .post-box {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #333;
+            margin-bottom: 30px;
+        }
+
+        textarea {
+            width: 100%;
+            background: #000;
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: white;
+            padding: 12px;
+            resize: none;
+            font-size: 15px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+
+        .post-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            float: right;
+            transition: 0.3s;
+        }
+
+        .post-btn:hover { opacity: 0.8; }
+
+        /* Feed List */
+        #feed { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+
+        .post {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            position: relative;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        
+        .user-name { font-weight: bold; font-size: 16px; }
+        
+        .badge {
+            font-size: 9px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            background: var(--primary);
+            color: white;
+        }
+
+        .timestamp { font-size: 11px; color: var(--secondary-text); margin-left: auto; }
+        
+        .post-content { line-height: 1.5; color: #ddd; }
+
+        .back-link { color: var(--secondary-text); text-decoration: none; font-size: 14px; }
+        .back-link:hover { color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <a href="job_dashboard.html" class="back-link">← Dashboard</a>
+            <h1 style="color: var(--primary); margin: 0;">Family Feed</h1>
+            <div></div>
+        </div>
+
+        <div class="post-box">
+            <textarea id="postInput" rows="3" placeholder="What's happening, family?"></textarea>
+            <button class="post-btn" onclick="publishPost()">Post Update</button>
+            <div style="clear: both;"></div>
+        </div>
+
+        <div id="feed">
+            </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            databaseURL: "https://job-work-1-default-rtdb.firebaseio.com",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const DADS = ["serag.fathy2012@gmail.com"];
+        const MOMS = ["red.romantic_heart@gmail.com"];
+        const BROS = ["ischooltech12333e@gmail.com"];
+
+        // 1. Check User Identity
+        auth.onAuthStateChanged(user => {
+            if (!user) {
+                window.location.href = "login.html";
+            } else {
+                loadFeed();
+            }
+        });
+
+        // 2. Publish Post
+        window.publishPost = function() {
+            const user = auth.currentUser;
+            const text = document.getElementById('postInput').value.trim();
+            
+            if (!text) return;
+
+            let role = "Member";
+            if (DADS.includes(user.email)) role = "Dad";
+            else if (MOMS.includes(user.email)) role = "Mom";
+            else if (BROS.includes(user.email)) role = "Brother";
+
+            const postData = {
+                sender: user.displayName?.split('|')[0].trim() || user.email.split('@')[0],
+                email: user.email,
+                role: role,
+                message: text,
+                timestamp: Date.now()
+            };
+
+            db.ref('family_posts').push(postData).then(() => {
+                document.getElementById('postInput').value = "";
+            });
+        };
+
+        // 3. Load Feed Real-time
+        function loadFeed() {
+            db.ref('family_posts').orderByChild('timestamp').on('value', (snapshot) => {
+                const feedDiv = document.getElementById('feed');
+                feedDiv.innerHTML = "";
+                
+                const posts = [];
+                snapshot.forEach(child => {
+                    posts.unshift(child.val()); // Newest first
+                });
+
+                posts.forEach(post => {
+                    const time = new Date(post.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    
+                    feedDiv.innerHTML += `
+                        <div class="post">
+                            <div class="post-header">
+                                <span class="user-name">${post.sender}</span>
+                                <span class="badge">${post.role}</span>
+                                <span class="timestamp">${time}</span>
+                            </div>
+                            <div class="post-content">${post.message}</div>
+                        </div>
+                    `;
+                });
+            });
+        }
+    </script>
+</body>
+</html>

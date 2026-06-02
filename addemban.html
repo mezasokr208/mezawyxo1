@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Admin Control Panel</title>
+    <style>
+        :root { 
+            --primary: #007bff; 
+            --dark-bg: #0f0f0f; 
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --danger: #ff4d4d;
+            --border-color: #333;
+            --success: #28a745;
+        }
+        
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: var(--text); margin: 0; padding: 40px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+        .back-btn { padding: 10px 20px; background: #2a2a2a; color: var(--primary); text-decoration: none; border-radius: 8px; border: 1px solid var(--border-color); font-weight: bold; transition: 0.3s; }
+        .back-btn:hover { background: var(--border-color); color: white; border-color: var(--primary); }
+
+        /* Admin Form Control */
+        .admin-card { background: var(--card-bg); border: 1px solid var(--border-color); padding: 30px; border-radius: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+        label { font-size: 13px; color: #888; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+        input, textarea { background: #252525; border: 1px solid var(--border-color); border-radius: 6px; color: white; padding: 12px; font-family: inherit; font-size: 14px; outline: none; }
+        input:focus, textarea:focus { border-color: var(--danger); }
+        
+        .ban-btn { background: var(--danger); color: white; border: none; padding: 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; transition: 0.2s; width: 100%; }
+        .ban-btn:hover { background: #cc0000; }
+        
+        .notification { padding: 12px; border-radius: 6px; font-size: 14px; display: none; text-align: center; margin-bottom: 20px; }
+        .notification.success { background: rgba(40, 167, 69, 0.1); color: var(--success); border: 1px solid rgba(40, 167, 69, 0.3); }
+        .notification.error { background: rgba(255, 77, 77, 0.1); color: var(--danger); border: 1px solid rgba(255, 77, 77, 0.3); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>Security Access Panel</h1>
+            <span style="font-size: 12px; color: #666;">ENFORCE LIVE SYSTEM RESTRICTIONS</span>
+        </div>
+        <a href="job_dashboard.html" class="back-btn">← Dashboard</a>
+    </div>
+
+    <div class="admin-card">
+        <h3 style="margin-top: 0; margin-bottom: 25px; color: var(--danger);">Blacklist Entry Form</h3>
+        
+        <div id="statusNotification" class="notification"></div>
+
+        <div class="form-group">
+            <label for="targetEmail">Target User Email</label>
+            <input type="email" id="targetEmail" placeholder="example@gmail.com" required>
+        </div>
+
+        <div class="form-group">
+            <label for="banReason">Enforcement Reason</label>
+            <textarea id="banReason" placeholder="Violation of system terms / unauthorized actions..." rows="3"></textarea>
+        </div>
+
+        <button class="ban-btn" id="submitBanBtn">Execute Account Ban</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+        authDomain: "job-work-1.firebaseapp.com",
+        projectId: "job-work-1",
+        appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Only allow Owners to use this page tool
+    const OWNERS = ["ischooltech12333e@gmail.com", "salimabdelwahab61@gmail.com"];
+
+    onAuthStateChanged(auth, (user) => {
+        if (!user || !OWNERS.includes(user.email.toLowerCase())) {
+            alert("Access Denied: Missing Administrative Clearance.");
+            window.location.href = "job_dashboard.html";
+        }
+    });
+
+    document.getElementById('submitBanBtn').onclick = async () => {
+        const emailInput = document.getElementById('targetEmail').value.trim().toLowerCase();
+        const reasonInput = document.getElementById('banReason').value.trim();
+        const notification = document.getElementById('statusNotification');
+
+        if (!emailInput) {
+            showNotification("Please enter a valid target email address.", "error");
+            return;
+        }
+
+        // Convert email dots to commas so it matches your system setup key configuration
+        const emailKey = emailInput.replace(/\./g, ',');
+        const finalReason = reasonInput || "No specific reason provided by Administration.";
+
+        try {
+            // Write directly to your system_status collection
+            await setDoc(doc(db, "system_status", emailKey), {
+                status: "banned",
+                reason: finalReason,
+                timestamp: Date.now()
+            });
+
+            showNotification(`Account [${emailInput}] successfully blacklisted.`, "success");
+            
+            // Clear out form fields
+            document.getElementById('targetEmail').value = "";
+            document.getElementById('banReason').value = "";
+
+        } catch (error) {
+            showNotification(`Execution failure: ${error.message}`, "error");
+        }
+    };
+
+    function showNotification(message, type) {
+        const notif = document.getElementById('statusNotification');
+        notif.innerText = message;
+        notif.className = `notification ${type}`;
+        notif.style.display = "block";
+        
+        setTimeout(() => {
+            notif.style.display = "none";
+        }, 5000);
+    }
+</script>
+</body>
+</html>

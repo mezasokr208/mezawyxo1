@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Global News</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --dark-bg: #0b0b0b;
+            --card-bg: #161616;
+            --text: #ffffff;
+            --gold: #edb92e;
+            --danger: #ff4d4d;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .news-container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* Search Styles */
+        .search-section {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #000;
+            color: white;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .role-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            margin-left: 8px;
+            font-weight: bold;
+        }
+        .role-owner { background: var(--gold); color: black; }
+        .role-mod { background: #28a745; color: white; }
+        /* NEW: HR Badge Styling */
+        .role-hr { background: #17a2b8; color: white; } 
+
+        /* Posting Box */
+        .admin-post-box {
+            background: var(--card-bg);
+            border: 1px solid var(--gold);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            display: none; 
+        }
+
+        textarea {
+            width: 100%; background: #000; border: 1px solid #333;
+            color: white; padding: 12px; border-radius: 8px;
+            resize: none; margin-bottom: 10px; box-sizing: border-box;
+            font-family: inherit; outline: none;
+        }
+
+        .publish-btn {
+            background: var(--gold); color: black; border: none;
+            padding: 10px 24px; font-weight: bold; border-radius: 6px;
+            cursor: pointer; float: right;
+        }
+
+        /* News Cards */
+        .news-card {
+            background: var(--card-bg); padding: 20px; border-radius: 12px;
+            margin-bottom: 15px; border-left: 5px solid var(--primary);
+        }
+
+        .news-meta { display: flex; align-items: center; gap: 15px; margin-bottom: 12px; }
+        
+        .profile-pic { 
+            width: 50px; height: 50px; border-radius: 50%; 
+            border: 2px solid var(--gold); object-fit: cover;
+            background: #222;
+            display: block;
+        }
+
+        .user-info { display: flex; flex-direction: column; }
+        .display-name { font-weight: bold; color: var(--gold); font-size: 16px; }
+        .username-handle { font-size: 13px; color: #888; }
+
+        .news-content { 
+            font-size: 15px; color: #eee; white-space: pre-wrap; 
+            margin-left: 65px; line-height: 1.5;
+        }
+        
+        .delete-btn {
+            color: var(--danger); font-size: 11px; cursor: pointer;
+            margin-top: 12px; margin-left: 65px; background: none;
+            border: none; text-decoration: underline; padding: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="news-container">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; margin-bottom: 20px; padding-bottom: 10px;">
+        <h2 style="margin:0;">System Updates</h2>
+        <a href="job_dashboard.html" style="color: var(--primary); text-decoration: none; font-size: 13px;">← Dashboard</a>
+    </div>
+
+    <div class="search-section">
+        <input type="text" id="userSearch" class="search-bar" placeholder="Search accounts..." onkeyup="searchUsers()">
+        <div id="searchResults" style="margin-top: 10px;"></div>
+    </div>
+
+    <div id="adminPanel" class="admin-post-box">
+        <textarea id="newsInput" rows="3" placeholder="Write a broadcast message..."></textarea>
+        <button class="publish-btn" onclick="postNews()">Broadcast Now</button>
+        <div style="clear: both;"></div>
+    </div>
+
+    <div id="newsFeed">
+        <p style="text-align: center; color: #444;">Connecting to database...</p>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+        authDomain: "job-work-1.firebaseapp.com",
+        projectId: "job-work-1",
+        appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    // 1. UPDATED STAFF ROLES (Added HR list)
+    const STAFF = {
+        owners: ["ischooltech12333e@gmail.com", "salimabdelwahab61@gmail.com"],
+        moderators: ["mod_example@gmail.com"],
+        hr: ["hr_example@gmail.com"] // <-- Add your HR emails here
+    };
+
+    // 2. UPDATED SEARCH TO INCLUDE HR
+    function searchUsers() {
+        const query = document.getElementById('userSearch').value.toLowerCase();
+        const resultsDiv = document.getElementById('searchResults');
+        resultsDiv.innerHTML = "";
+        if(query.length < 1) return;
+
+        const allStaff = [
+            ...STAFF.owners.map(e => ({email: e, role: 'Owner', class: 'role-owner'})),
+            ...STAFF.moderators.map(e => ({email: e, role: 'Manager', class: 'role-mod'})),
+            ...STAFF.hr.map(e => ({email: e, role: 'HR', class: 'role-hr'})) // <-- Added mapping for HR
+        ];
+
+        allStaff.filter(s => s.email.toLowerCase().includes(query)).forEach(m => {
+            const handle = m.email.split('@')[0];
+            resultsDiv.innerHTML += `<div><strong>@${handle}</strong> <span class="role-badge ${m.class}">${m.role}</span></div>`;
+        });
+    }
+
+    // Determine permissions (Should HR be able to view/post?)
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            // Currently, only owners see the post panel. 
+            // If you want HR to post news too, change this condition.
+            if (STAFF.owners.includes(user.email)) {
+                document.getElementById('adminPanel').style.display = 'block';
+            }
+            loadNews();
+        } else {
+            window.location.href = "login.html";
+        }
+    });
+
+    function postNews() {
+        const textInput = document.getElementById('newsInput');
+        const content = textInput.value.trim();
+        const user = auth.currentUser;
+
+        if (!content || !user) return;
+
+        const usernameOnly = user.email.split('@')[0];
+        const cleanHandle = "@" + usernameOnly;
+        const photo = user.photoURL || `https://ui-avatars.com/api/?name=${usernameOnly}&background=007bff&color=fff&bold=true`;
+
+        db.collection("system_news").add({
+            content: content,
+            authorName: user.displayName || "Admin",
+            authorHandle: cleanHandle,
+            authorPic: photo,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => { 
+            textInput.value = ""; 
+            console.log("Post Broadcasted!");
+        }).catch(err => {
+            alert("Error: " + err.message);
+        });
+    }
+
+    function loadNews() {
+        db.collection("system_news").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+            const feed = document.getElementById('newsFeed');
+            feed.innerHTML = "";
+            
+            if (snapshot.empty) {
+                feed.innerHTML = "<p style='text-align: center; color: #444;'>No broadcasts yet.</p>";
+                return;
+            }
+
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                const canDelete = auth.currentUser && STAFF.owners.includes(auth.currentUser.email);
+                const picToDisplay = data.authorPic || `https://ui-avatars.com/api/?name=Admin&background=333&color=fff`;
+
+                feed.innerHTML += `
+                    <div class="news-card">
+                        <div class="news-meta">
+                            <img src="${picToDisplay}" class="profile-pic" alt="User" referrerpolicy="no-referrer">
+                            <div class="user-info">
+                                <span class="display-name">${data.authorName}</span>
+                                <span class="username-handle">${data.authorHandle}</span>
+                            </div>
+                        </div>
+                        <div class="news-content">${data.content}</div>
+                        ${canDelete ? `<button class="delete-btn" onclick="deletePost('${doc.id}')">Delete Broadcast</button>` : ''}
+                    </div>
+                `;
+            });
+        }, error => {
+            console.error("Listener failed:", error);
+        });
+    }
+
+    window.deletePost = function(id) {
+        if (confirm("Delete this?")) {
+            db.collection("system_news").doc(id).delete();
+        }
+    };
+</script>
+</body>
+</html>

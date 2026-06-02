@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Blacklist Registry</title>
+    <style>
+        /* Hidden by default to prevent workers from seeing a flashing screen before redirect */
+        html { display: none; background: #0f0f0f; } 
+    </style>
+    <style>
+        :root { 
+            --primary: #007bff; 
+            --dark-bg: #0f0f0f; 
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --danger: #ff4d4d;
+            --success: #28a745;
+            --border-color: #333;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--dark-bg); 
+            color: var(--text); 
+            margin: 0; 
+            padding: 40px; 
+        }
+        
+        .container { 
+            max-width: 900px; 
+            margin: 0 auto; 
+        }
+        
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 30px; 
+            padding-bottom: 20px; 
+            border-bottom: 1px solid var(--border-color); 
+        }
+
+        .back-btn { 
+            padding: 10px 20px; 
+            background: #2a2a2a; 
+            color: var(--primary); 
+            text-decoration: none; 
+            border-radius: 8px; 
+            border: 1px solid var(--border-color); 
+            font-weight: bold; 
+            transition: 0.3s; 
+        }
+        .back-btn:hover { 
+            background: var(--border-color); 
+            color: white; 
+            border-color: var(--primary); 
+        }
+
+        .counter-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-left: 5px solid var(--danger);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .counter-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--danger);
+            background: #251212;
+            padding: 5px 20px;
+            border-radius: 8px;
+            border: 1px solid #4a1c1c;
+        }
+
+        .table-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background: #222;
+            font-size: 13px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .email-cell {
+            color: #eee;
+            font-weight: 500;
+        }
+
+        .reason-cell {
+            color: #aaa;
+            font-style: italic;
+        }
+
+        .action-cell {
+            text-align: right;
+        }
+
+        .unban-btn {
+            background: rgba(40, 167, 69, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(40, 167, 69, 0.3);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .unban-btn:hover {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>System Blacklist Log</h1>
+            <span style="font-size: 12px; color: #666;">TERMINATED AND RESTRICTED VISITOR PROFILES</span>
+        </div>
+        <a href="job_dashboard.html" class="back-btn">← Back to Dashboard</a>
+    </div>
+
+    <div class="counter-card">
+        <div class="counter-number" id="banCount">0</div>
+        <div>
+            <h3 style="margin: 0; color: #fff;">Total Restricted Accounts</h3>
+            <p style="margin: 5px 0 0 0; color: #888; font-size: 14px;">Active enforcement parameters detected across your live database core.</p>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 35%;">Banned Email Address</th>
+                    <th style="width: 45%;">Enforcement Reason Logged</th>
+                    <th style="width: 20%; text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="blacklistEntries">
+                <tr>
+                    <td colspan="3" style="text-align: center; color: #555; padding: 40px;">Querying database security tables...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+        authDomain: "job-work-1.firebaseapp.com",
+        projectId: "job-work-1",
+        appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const OWNERS = ["ischooltech12333e@gmail.com", "salimabdelwahab61@gmail.com"];
+
+    onAuthStateChanged(auth, (user) => {
+        if (!user) {
+            // No user logged in? Kick to login
+            window.location.href = "login.html";
+        } else {
+            const email = user.email.toLowerCase();
+            
+            // STRICT SECURITY KICK: If they are NOT an owner, boot them instantly
+            if (!OWNERS.includes(email)) {
+                window.location.href = "job_dashboard.html";
+                return; 
+            }
+
+            // Only reveal the website structure if security clears
+            document.documentElement.style.display = "block";
+            initializeLiveBanTracker();
+        }
+    });
+
+    function initializeLiveBanTracker() {
+        onSnapshot(collection(db, "system_status"), (snapshot) => {
+            const tbody = document.getElementById('blacklistEntries');
+            const counterEl = document.getElementById('banCount');
+            
+            tbody.innerHTML = "";
+            let banCounter = 0;
+
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+
+                if (data.status === "banned") {
+                    banCounter++;
+
+                    const normalizedEmail = docSnap.id.replace(/,/g, '.');
+                    const enforcementReason = data.reason || "No specification provided by Administrator.";
+
+                    const row = document.createElement('tr');
+                    let actionHTML = `<button class="unban-btn" data-id="${docSnap.id}">✕ Remove Ban</button>`;
+
+                    row.innerHTML = `
+                        <td class="email-cell">${escapeHTML(normalizedEmail)}</td>
+                        <td class="reason-cell">${escapeHTML(enforcementReason)}</td>
+                        <td class="action-cell">${actionHTML}</td>
+                    `;
+                    
+                    const button = row.querySelector('.unban-btn');
+                    if (button) {
+                        button.onclick = async () => {
+                            if (confirm(`Are you sure you want to remove the restriction for ${normalizedEmail}?`)) {
+                                try {
+                                    await deleteDoc(doc(db, "system_status", docSnap.id));
+                                } catch (error) {
+                                    alert("Error clearing system restriction: " + error.message);
+                                }
+                            }
+                        };
+                    }
+
+                    tbody.appendChild(row);
+                }
+            });
+
+            counterEl.innerText = banCounter;
+
+            if (banCounter === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #666; padding: 40px;">
+                            Clear integrity parameters. No banned user records located in database system.
+                        </td>
+                    </tr>`;
+            }
+        });
+    }
+
+    function escapeHTML(str) {
+        return str.replace(/[&<>'"]/g, 
+            tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+        );
+    }
+</script>
+</body>
+</html>

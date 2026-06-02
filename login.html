@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Login</title>
+    <style>
+        :root { --primary: #007bff; --dark: #121212; --card-bg: #1f1f1f; --error: #ff4d4d; --success: #28a745; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-card { background: var(--card-bg); padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 350px; text-align: center; border-top: 4px solid var(--primary); }
+        .logo { font-size: 28px; font-weight: bold; color: var(--primary); margin-bottom: 25px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 1px solid #333; background: #2a2a2a; color: white; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 15px; }
+        button.secondary { background: #444; margin-top: 10px; }
+        #statusBox { font-size: 14px; margin-top: 15px; display: none; padding: 10px; border-radius: 4px; border: 1px solid transparent; }
+        .error-style { color: var(--error); background: rgba(255, 77, 77, 0.1); border-color: rgba(255, 77, 77, 0.3); }
+        .success-style { color: var(--success); background: rgba(40, 167, 69, 0.1); border-color: rgba(40, 167, 69, 0.3); }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="logo">MEZAWY</div>
+        <input type="email" id="email" placeholder="Email Address">
+        <input type="password" id="password" placeholder="Password">
+        <div id="statusBox"></div>
+        <button id="loginBtn">Log In</button>
+        <button id="signUpBtn" class="secondary">Create Account</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            storageBucket: "job-work-1.firebasestorage.app",
+            messagingSenderId: "307228701386",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+    
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+    
+        const statusBox = document.getElementById('statusBox');
+    
+        // Custom Error Translator
+        function getFriendlyError(errorCode) {
+            switch (errorCode) {
+                case 'auth/invalid-email': return "Incorrect Email. Please Try Again.";
+                case 'auth/user-not-found': return "The User  Not Found.";
+                case 'auth/wrong-password': return "Incorrect password. Please try again.";
+                case 'auth/email-already-in-use': return "This email is already registered.";
+                case 'auth/weak-password': return "Password should be at least 6 characters.";
+                default: return "Something went wrong. Please try again.";
+            }
+        }
+    
+        function showStatus(msg, type) {
+            statusBox.innerText = msg;
+            statusBox.style.display = "block";
+            statusBox.className = type === 'error' ? 'error-style' : 'success-style';
+        }
+    
+        // Login Logic
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+    
+            if(!email || !password) return showStatus("Please fill in all fields", "error");
+    
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                window.location.href = "verfication_page.html";
+            } catch (err) {
+                showStatus(getFriendlyError(err.code), "error");
+            }
+        });
+    
+        // Sign Up Logic
+        // If you want this button to just GO to a different page, use this:
+        document.getElementById('signUpBtn').addEventListener('click', () => {
+            window.location.href = "signup.html";
+        });
+    </script>
+</body>
+</html>

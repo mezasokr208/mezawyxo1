@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Professional Dashboard</title>
+    <style> 
+        .card { 
+            transition: transform 0.3s cubic-bezier(0.39, 0.575, 0.565, 1); 
+            cursor: pointer;
+        }
+        .card:hover { 
+            transform: scale(1.02); 
+        }
+
+        :root { 
+            --primary: #007bff; 
+            --dark-bg: #0f0f0f; 
+            --sidebar-bg: #1a1a1a;
+            --card-bg: #252525;
+            --text: #ffffff;
+            --gold: #edb92e;
+            --manager-blue: #00d4ff;
+            --hr-cyan: #17a2b8;
+            --family-purple: #a55eea;
+            --brother-green: #26de81;
+            --success-green: #28a745;
+        }
+        
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 260px; background: var(--sidebar-bg); padding: 20px; display: flex; flex-direction: column; border-right: 1px solid #333; }
+        .sidebar h2 { color: var(--primary); font-size: 24px; margin-bottom: 30px; letter-spacing: 1px; }
+        .nav-item { padding: 12px; margin: 5px 0; border-radius: 8px; cursor: pointer; transition: 0.3s; color: #bbb; text-decoration: none; font-size: 15px; display: block; }
+        .nav-item:hover, .nav-item.active { background: var(--primary); color: white; }
+        .section-label { font-size: 11px; font-weight: bold; margin: 20px 0 10px 10px; display: block; letter-spacing: 1px; }
+        #adminTools, #managerTools, #hrTools, #familyTools { border-top: 1px solid #333; padding-top: 10px; display: none; }
+        .main-content { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #333; }
+        .badge-group { display: flex; gap: 8px; align-items: center; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; white-space: nowrap; }
+        .badge-founder { background: var(--gold); color: black; border: 1px solid var(--gold); }
+        .badge-manager { background: transparent; color: var(--manager-blue); border: 1px solid var(--manager-blue); }
+        .badge-hr { background: transparent; color: var(--hr-cyan); border: 1px solid var(--hr-cyan); }
+        .badge-admin { background: var(--primary); color: white; }
+        .badge-family { background: var(--family-purple); color: white; }
+        .badge-bro { background: var(--brother-green); color: black; }
+        .badge-worker { background: #444; color: #ccc; }
+        .verified-check { color: #28a745; font-size: 16px; margin-left: 5px; }
+        .logout { margin-top: auto; background: #cc0000; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .logout:hover { background: #ff0000; }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>MEZAWY</h2>
+        <div class="nav-item active">Dashboard</div>
+        <a href="account_panel.html" class="nav-item">Account Panel</a>
+        
+        <div id="familyTools">
+            <span class="section-label" style="color: var(--family-purple)">FAMILY NETWORK</span>
+            <div class="nav-item" style="color: var(--family-purple)" onclick="window.location.href='family_feed.html'">Family Feed</div>
+        </div>
+
+        <div id="hrTools">
+            <span class="section-label" style="color: var(--hr-cyan)">HR SYSTEM</span>
+            <div class="nav-item" style="color: #ffffff" onclick="window.location.href='newsweb.html'">HR News Feed</div>
+        </div>
+
+        <div id="managerTools">
+            <span class="section-label" style="color: var(--manager-blue)">MANAGER PANEL</span>
+            <div class="nav-item" style="color: #ffffff" onclick="window.location.href='newsweb.html'">News</div>
+        </div>
+
+        <div id="adminTools">
+            <span class="section-label" style="color: var(--gold)">SYSTEM ADMIN</span>
+            <div class="nav-item" style="color: var(--gold)" onclick="window.location.href='accounts_admin.html'">Manage Accounts</div>
+        </div>
+        
+        <button class="logout" id="logoutBtn">Log Out</button>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Workspace</h1>
+            <div id="userInfo" style="display: flex; align-items: center; gap: 15px;">
+                <div id="badgeContainer" class="badge-group"></div>
+                <span id="userEmail" style="color: #888; font-size: 14px;"></span>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card" onclick="window.location.href='status_accounts.html'" style="background: var(--card-bg); padding: 25px; border-radius: 12px; border-left: 4px solid var(--primary);">
+                <h3 style="margin: 0; color: var(--primary);">System Status</h3>
+                <p style="color: #ccc; margin-bottom: 0;">All modules synced up. Welcome back to control.</p>
+            </div>
+
+            <div class="card" onclick="window.location.href='todolist.html'" style="background: var(--card-bg); padding: 25px; border-radius: 12px; border-left: 4px solid var(--success-green);">
+                <h3 style="margin: 0; color: var(--success-green);">Missions / To-Do List</h3>
+                <p style="color: #ccc; margin-bottom: 0;">We Add EveryDay Mission.</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const OWNERS = ["ischooltech12333e@gmail.com","salimabdelwahab61@gmail.com"];
+        const MANAGERS = ["nasotech1@gmail.com","simogaming977@gmail.com","asserelgretly93@gmail.com"];
+        const HR = ["hr_example@gmail.com"]; 
+        const DADS = ["serag.fathy2012@gmail.com"];
+        const MOMS = ["red.romantic_heart@gmail.com"];
+        const BROTHERS = ["ischooltech12333e@gmail.com"];
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const email = user.email.toLowerCase();
+                document.getElementById('userEmail').innerText = user.email;
+                
+                const adminTools = document.getElementById('adminTools');
+                const managerTools = document.getElementById('managerTools');
+                const hrTools = document.getElementById('hrTools');
+                const familyTools = document.getElementById('familyTools');
+                const badgeContainer = document.getElementById('badgeContainer');
+
+                let badgeHTML = "";
+                let isFamily = false;
+
+                if (DADS.includes(email)) { badgeHTML += `<span class="badge badge-family">Family / Dad</span>`; isFamily = true; }
+                if (MOMS.includes(email)) { badgeHTML += `<span class="badge badge-family">Family / Mom</span>`; isFamily = true; }
+                if (BROTHERS.includes(email)) { badgeHTML += `<span class="badge badge-bro">Family / Bro</span>`; isFamily = true; }
+                if (isFamily) { familyTools.style.display = "block"; }
+
+                if (OWNERS.includes(email)) {
+                    badgeHTML += `
+                        <span class="badge badge-founder">Founder & Owner</span>
+                        <span class="badge badge-hr">HR</span>
+                        <span class="badge badge-admin">Admin</span>
+                        <span class="verified-check">✅</span>
+                    `;
+                    adminTools.style.display = "block";
+                    managerTools.style.display = "block";
+                    hrTools.style.display = "block";
+                } 
+                else if (MANAGERS.includes(email)) {
+                    badgeHTML += `<span class="badge badge-manager" style="background: var(--manager-blue); color: black;">Manager</span>`;
+                    managerTools.style.display = "block";
+                } 
+                else if (HR.includes(email)) {
+                    badgeHTML += `<span class="badge badge-hr" style="background: var(--hr-cyan); color: white;">HR</span>`;
+                    hrTools.style.display = "block";
+                }
+                else {
+                    badgeHTML += `<span class="badge badge-worker">Worker</span>`;
+                    hrTools.style.display = "block"; 
+                }
+
+                badgeContainer.innerHTML = badgeHTML;
+                
+                const emailKey = email.replace(/\./g, ',');
+                onSnapshot(doc(db, "system_status", emailKey), (snapshot) => {
+                    if (snapshot.exists() && snapshot.data().status === "banned") {
+                        executeLockSequence(user.email);
+                    }
+                });
+
+            } else {
+                window.location.href = "login.html";
+            }
+        });
+
+        function executeLockSequence(userEmail) {
+            document.body.innerHTML = `
+                <div style="height:100vh; background:#000; color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:'Segoe UI', sans-serif; text-align:center;">
+                    <h1 style="color:#ff4d4d; font-size:48px; margin:0;">ACCESS BANNED</h1>
+                    <p style="color:#888;">The account ${userEmail} has been blacklisted.</p>
+                    <button onclick="window.location.href='login.html'" style="margin-top:20px; padding:10px 30px; background:#ff4d4d; border:none; color:white; cursor:pointer; border-radius:4px;">Exit</button>
+                </div>`;
+            document.body.style.background = "black";
+        }
+
+        document.getElementById('logoutBtn').onclick = () => {
+            signOut(auth).then(() => window.location.href = "login.html");
+        };
+    </script>
+</body>
+</html>

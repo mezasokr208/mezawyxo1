@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Mezawy Accounts</title>
+    <style>html { display: none; background: #0f0f0f; }</style>
+    <style>
+        :root { 
+            --primary: #007bff; 
+            --dark: #0f0f0f; 
+            --card-bg: #1a1a1a; 
+            --gold: #edb92e; 
+            --danger: #ff4d4d; 
+            --success: #28a745; 
+            --manager: #00d4ff;
+            --hr-cyan: #17a2b8;
+            --family: #a55eea; 
+            --brother: #26de81; 
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; padding: 40px; margin: 0; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .dash-btn { padding: 10px 20px; background: #2a2a2a; color: var(--primary); text-decoration: none; border-radius: 8px; border: 1px solid #333; font-weight: bold; transition: 0.3s; }
+        .dash-btn:hover { background: #333; color: white; border-color: var(--primary); }
+        .add-account-form { background: var(--card-bg); padding: 20px; border-radius: 12px; margin-bottom: 30px; border: 1px solid #333; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+        input, select { padding: 10px; border-radius: 6px; border: 1px solid #333; background: #2a2a2a; color: white; outline: none; }
+        .add-btn { background: var(--success); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; height: 40px; }
+        .account-table { width: 100%; border-collapse: collapse; background: var(--card-bg); border-radius: 12px; overflow: hidden; }
+        .account-table th, .account-table td { padding: 15px; text-align: left; border-bottom: 1px solid #333; }
+        .account-table th { background: #222; color: var(--gold); font-size: 11px; text-transform: uppercase; }
+        .pwd-text { color: var(--success); font-family: monospace; font-weight: bold; }
+        .uid-text { font-size: 10px; color: #666; word-break: break-all; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; display: inline-block; }
+        .badge-owner { background: var(--gold); color: black; }
+        .badge-manager { background: var(--manager); color: black; }
+        .badge-hr { background: var(--hr-cyan); color: white; }
+        .badge-family { background: var(--family); color: white; }
+        .badge-bro { background: var(--brother); color: black; }
+        .badge-worker { background: #333; color: var(--primary); border: 1px solid var(--primary); }
+        .delete-btn { background: none; border: 1px solid var(--danger); color: var(--danger); padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .delete-btn:hover { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-header">
+        <h1>Account Management Node</h1>
+        <a href="job_dashboard.html" class="dash-btn">← Back to Dashboard</a>
+    </div>
+
+    <div class="add-account-form">
+        <div class="input-group"><label>Email Address</label><input type="email" id="newEmail" placeholder="user@company.com"></div>
+        <div class="input-group">
+            <label>Role Clearance</label>
+            <select id="newRole">
+                <option value="worker">Worker</option>
+                <option value="manager">Manager</option>
+                <option value="hr">HR Representative</option>
+                <option value="owner">Owner</option>
+                <option value="dad">Family / Dad</option>
+                <option value="mom">Family / Mom</option>
+                <option value="bro">Family / Bro</option>
+            </select>
+        </div>
+        <div class="input-group"><label>Access Password</label><input type="text" id="newPass" placeholder="Pass123"></div>
+        <div class="input-group"><label>User Unique UID</label><input type="text" id="newUID" placeholder="Firebase generated ID"></div>
+        <button class="add-btn" id="saveAccountBtn">+ Save Account</button>
+    </div>
+
+    <table class="account-table">
+        <thead>
+            <tr>
+                <th>User Email</th>
+                <th>Assigned Role</th>
+                <th>Raw Password</th>
+                <th>User UID</th>
+                <th>Controls</th>
+            </tr>
+        </thead>
+        <tbody id="workerList">
+            <tr>
+                <td>ischooltech12333e@gmail.com</td>
+                <td><span class="badge badge-owner">FOUNDER & OWNER / ✅</span></td>
+                <td class="pwd-text">ASD@2016</td>
+                <td class="uid-text">spUuIyA40DeGRronP3euVHnrYdE2</td>
+                <td><span style="color:#444; font-size:10px;">Protected</span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const OWNERS = ["ischooltech12333e@gmail.com","salimabdelwahab61@gmail.com"];
+
+        onAuthStateChanged(auth, (user) => {
+            if (user && OWNERS.includes(user.email.toLowerCase())) {
+                document.documentElement.style.display = "block";
+                loadDashboardAccounts();
+            } else {
+                window.location.href = "job_dashboard.html";
+            }
+        });
+
+        document.getElementById('saveAccountBtn').onclick = async () => {
+            const email = document.getElementById('newEmail').value.trim();
+            const role = document.getElementById('newRole').value;
+            const pass = document.getElementById('newPass').value.trim();
+            const uid = document.getElementById('newUID').value.trim();
+
+            if(!email || !pass || !uid) {
+                alert("Please fill all tracking entries completely.");
+                return;
+            }
+
+            const emailKey = email.toLowerCase().replace(/\./g, ',');
+            try {
+                await setDoc(doc(db, "system_status", emailKey), {
+                    email: email.toLowerCase(),
+                    role: role,
+                    password: pass,
+                    uid: uid,
+                    status: "active"
+                });
+                
+                document.getElementById('newEmail').value = "";
+                document.getElementById('newPass').value = "";
+                document.getElementById('newUID').value = "";
+                alert("Account synced to administrative records successfully.");
+            } catch (err) {
+                alert("Write transaction rejected: " + err.message);
+            }
+        };
+
+        function loadDashboardAccounts() {
+            onSnapshot(collection(db, "system_status"), (snapshot) => {
+                const tbody = document.getElementById('workerList');
+                // Retain protected founder row display entry natively
+                tbody.innerHTML = `
+                    <tr>
+                        <td>ischooltech12333e@gmail.com</td>
+                        <td><span class="badge badge-owner">FOUNDER & OWNER / ✅</span></td>
+                        <td class="pwd-text">ASD@2016</td>
+                        <td class="uid-text">spUuIyA40DeGRronP3euVHnrYdE2</td>
+                        <td><span style="color:#444; font-size:10px;">Protected</span></td>
+                    </tr>
+                `;
+
+                snapshot.forEach((documentDoc) => {
+                    const data = documentDoc.data();
+                    if(data.email === "ischooltech12333e@gmail.com") return; // skip replication entries
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${data.email}</td>
+                        <td><span class="badge badge-${data.role}">${data.role.toUpperCase()}</span></td>
+                        <td class="pwd-text">${data.password}</td>
+                        <td class="uid-text">${data.uid}</td>
+                        <td><button class="delete-btn">Remove</button></td>
+                    `;
+                    
+                    tr.querySelector('.delete-btn').onclick = async () => {
+                        if (confirm(`Revoke authentication clearance from ${data.email}?`)) {
+                            await deleteDoc(doc(db, "system_status", documentDoc.id));
+                        }
+                    };
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

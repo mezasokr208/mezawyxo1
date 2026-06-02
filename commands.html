@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Owner Console</title>
+    <style>
+        :root {
+            --primary: #a55eea; 
+            --bg: #050505;
+            --card: #111;
+            --text: #ffffff;
+            --danger: #ff4d4d;
+            --success: #2ecc71;
+        }
+
+        body {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .console-box {
+            width: 90%;
+            max-width: 600px;
+            background: var(--card);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid #333;
+            box-shadow: 0 0 30px rgba(165, 94, 234, 0.15);
+        }
+
+        .header { border-bottom: 1px solid #222; margin-bottom: 20px; padding-bottom: 15px; }
+        
+        .guide {
+            font-size: 13px;
+            color: #aaa;
+            background: #000;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary);
+            line-height: 1.6;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            background: #000;
+            padding: 5px;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 15px;
+            color: var(--primary);
+            font-size: 16px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .execute-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .status-msg {
+            margin-top: 25px;
+            font-size: 14px;
+            min-height: 20px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .btn-back {
+            display: block;
+            text-align: center;
+            margin-top: 25px;
+            color: #444;
+            text-decoration: none;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="console-box" id="mainConsole" style="display:none;">
+    <div class="header">
+        <h2 style="color: var(--primary); margin:0;">Mezawy Console</h2>
+        <span style="font-size: 10px; color: #444;">V.2.0 SECURITY INTERFACE</span>
+    </div>
+
+    <div class="guide">
+        /ban [email] <span style="color:#555;">- Terminate user access</span><br>
+        /unban [email] <span style="color:#555;">- Restore user access</span>
+    </div>
+
+    <div class="input-wrapper">
+        <input type="text" id="cmdInput" placeholder="Enter command..." autofocus>
+        <button class="execute-btn" onclick="runAction()">Execute</button>
+    </div>
+    
+    <div id="statusMsg" class="status-msg"></div>
+
+    <a href="job_dashboard.html" class="btn-back">← RETURN TO SYSTEM</a>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+        authDomain: "job-work-1.firebaseapp.com",
+        projectId: "job-work-1",
+        appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const OWNERS = ["ischooltech12333e@gmail.com", "salimabdelwahab61@gmail.com"];
+
+    auth.onAuthStateChanged((user) => {
+        if (user && OWNERS.includes(user.email.toLowerCase())) {
+            document.getElementById('mainConsole').style.display = 'block';
+        } else {
+            document.body.innerHTML = "<h1 style='color:red; text-align:center; padding-top:50px;'>ACCESS DENIED: Unauthorized Terminal Entry</h1>";
+        }
+    });
+
+    // Handle pressing "Enter" key inside input box
+    document.getElementById('cmdInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            runAction();
+        }
+    });
+
+    async function runAction() {
+        const inputField = document.getElementById('cmdInput');
+        const statusField = document.getElementById('statusMsg');
+        const fullString = inputField.value.trim();
+
+        if (!fullString) return;
+
+        // Split arguments by space
+        const args = fullString.split(' ');
+        const command = args[0].toLowerCase();
+        const targetEmail = args[1] ? args[1].toLowerCase().trim() : null;
+
+        if (!targetEmail) {
+            statusField.style.color = "var(--danger)";
+            statusField.innerText = "Error: Email parameter missing.";
+            return;
+        }
+
+        if (OWNERS.includes(targetEmail)) {
+            statusField.style.color = "var(--danger)";
+            statusField.innerText = "Execution failed: Cannot mutate root admin clearance.";
+            return;
+        }
+
+        // Convert email dot configurations into Firestore safe paths (user@domain.com -> user@domain,com)
+        const documentId = targetEmail.replace(/\./g, ',');
+        const userRef = db.collection("system_status").doc(documentId);
+
+        try {
+            if (command === "/ban") {
+                statusField.style.color = "orange";
+                statusField.innerText = "Processing terminal lockdown request...";
+                
+                await userRef.set({
+                    status: "banned"
+                }, { merge: true });
+
+                statusField.style.color = "var(--success)";
+                statusField.innerText = `Success: Account [${targetEmail}] blacklisted from core sync.`;
+                inputField.value = "";
+
+            } else if (command === "/unban") {
+                statusField.style.color = "orange";
+                statusField.innerText = "Processing clearance restoration request...";
+                
+                await userRef.set({
+                    status: "active"
+                }, { merge: true });
+
+                statusField.style.color = "var(--success)";
+                statusField.innerText = `Success: Restored workspace access authorizations for [${targetEmail}].`;
+                inputField.value = "";
+
+            } else {
+                statusField.style.color = "var(--danger)";
+                statusField.innerText = "Syntax Error: Command unrecognized.";
+            }
+        } catch (error) {
+            statusField.style.color = "var(--danger)";
+            statusField.innerText = "Transaction Rejected: " + error.message;
+        }
+    }
+</script>
+</body>
+</html>

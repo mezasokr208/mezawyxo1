@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | HR News Feed</title>
+    <style>
+        html { display: none; background: #0f0f0f; } 
+    </style>
+    <style>
+        :root { 
+            --primary: #007bff; 
+            --dark-bg: #0f0f0f; 
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --gold: #edb92e;
+            --manager-blue: #00d4ff;
+            --hr-cyan: #17a2b8;
+            --danger: #ff4d4d;
+            --border-color: #333;
+        }
+        
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: var(--text); margin: 0; padding: 40px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+        .back-btn { padding: 10px 20px; background: #2a2a2a; color: var(--primary); text-decoration: none; border-radius: 8px; border: 1px solid var(--border-color); font-weight: bold; transition: 0.3s; }
+        .back-btn:hover { background: var(--border-color); color: white; border-color: var(--primary); }
+
+        /* Create Post Box - ONLY visible to Owners and HR */
+        .post-creator { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 30px; display: none; flex-direction: column; gap: 12px; }
+        .post-creator textarea { background: #252525; border: 1px solid var(--border-color); border-radius: 6px; color: white; padding: 12px; font-family: inherit; resize: vertical; min-height: 80px; outline: none; }
+        .creator-actions { display: flex; justify-content: space-between; align-items: center; }
+        .publish-btn { background: var(--hr-cyan); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .publish-btn:hover { background: #117a8b; }
+
+        /* News Cards */
+        .news-feed { display: flex; flex-direction: column; gap: 20px; }
+        .news-card { background: var(--card-bg); border: 1px solid var(--border-color); padding: 25px; border-radius: 12px; position: relative; }
+        .news-meta { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 12px; color: #888; }
+        .badge { padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; text-transform: uppercase; }
+        .badge-owner { background: var(--gold); color: black; }
+        .badge-hr { background: var(--hr-cyan); color: white; }
+        .news-content { line-height: 1.6; color: #ddd; white-space: pre-wrap; }
+        .delete-post-btn { position: absolute; top: 20px; right: 20px; background: none; border: none; color: var(--danger); cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>HR News Feed</h1>
+            <span style="font-size: 12px; color: #666;">OFFICIAL CORPORATE DIRECTIVES</span>
+        </div>
+        <a href="job_dashboard.html" class="back-btn">← Back to Dashboard</a>
+    </div>
+
+    <div class="post-creator" id="creatorPanel">
+        <h3 style="margin: 0; color: var(--hr-cyan);">Broadcast HR Directive</h3>
+        <textarea id="postInput" placeholder="Write a secure announcement..."></textarea>
+        <div class="creator-actions">
+            <span style="font-size: 11px; color: #666;">Clearance Confirmed: Publishing Access Granted</span>
+            <button class="publish-btn" id="submitPostBtn">Publish Announcement</button>
+        </div>
+    </div>
+
+    <div class="news-feed" id="newsFeed"></div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+        authDomain: "job-work-1.firebaseapp.com",
+        projectId: "job-work-1",
+        appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const OWNERS = ["ischooltech12333e@gmail.com","salimabdelwahab61@gmail.com"];
+    const MANAGERS = ["nasotech1@gmail.com","simogaming977@gmail.com","asserelgretly93@gmail.com"];
+    const HR = ["example@gmail.com"]; 
+
+    let currentUserRole = "worker";
+    let currentUserEmail = "";
+
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            currentUserEmail = user.email.toLowerCase();
+            document.documentElement.style.display = "block";
+
+            // Establish role authorization
+            if (OWNERS.includes(currentUserEmail)) {
+                currentUserRole = "owner";
+            } else if (HR.includes(currentUserEmail)) {
+                currentUserRole = "hr";
+            } else if (MANAGERS.includes(currentUserEmail)) {
+                currentUserRole = "manager";
+            } else {
+                currentUserRole = "worker";
+            }
+
+            // ONLY show creating box if account is an Owner or HR
+            if (currentUserRole === "owner" || currentUserRole === "hr") {
+                document.getElementById('creatorPanel').style.display = "flex";
+            }
+
+            loadSavedHRNews();
+        } else {
+            window.location.href = "login.html";
+        }
+    });
+
+    // Handle publishing post
+    document.getElementById('submitPostBtn').onclick = () => {
+        const text = document.getElementById('postInput').value.trim();
+        if (!text) return;
+
+        const postObj = {
+            id: Date.now(),
+            content: text,
+            sender: currentUserEmail,
+            role: currentUserRole,
+            createdTime: new Date().toLocaleString()
+        };
+
+        let newsList = JSON.parse(localStorage.getItem('myHRNews')) || [];
+        newsList.unshift(postObj);
+        localStorage.setItem('myHRNews', JSON.stringify(newsList));
+
+        document.getElementById('postInput').value = "";
+        renderHRFeed(newsList);
+    };
+
+    function loadSavedHRNews() {
+        let newsList = JSON.parse(localStorage.getItem('myHRNews')) || [];
+        renderHRFeed(newsList);
+    }
+
+    function renderHRFeed(newsList) {
+        const feedContainer = document.getElementById('newsFeed');
+        feedContainer.innerHTML = "";
+
+        if (newsList.length === 0) {
+            feedContainer.innerHTML = `<div style="text-align: center; color: #444; padding: 40px;">No HR directives broadcasted on this channel.</div>`;
+            return;
+        }
+
+        newsList.forEach((post) => {
+            const card = document.createElement('div');
+            card.className = "news-card";
+
+            let roleBadgeHTML = "";
+            if (post.role === "owner") {
+                roleBadgeHTML = `<span class="badge badge-owner">Owner Control</span>`;
+            } else {
+                roleBadgeHTML = `<span class="badge badge-hr">HR Representative</span>`;
+            }
+
+            // Only allow the creator or an Owner to delete posts
+            let deleteButtonHTML = "";
+            if (currentUserRole === "owner" || currentUserEmail === post.sender) {
+                deleteButtonHTML = `<button class="delete-post-btn">✕ Wipe</button>`;
+            }
+
+            card.innerHTML = `
+                <div class="news-meta">
+                    ${roleBadgeHTML}
+                    <span>${post.sender}</span>
+                    <span style="color:#444;">•</span>
+                    <span>${post.createdTime}</span>
+                </div>
+                <div class="news-content">${escapeHTML(post.content)}</div>
+                ${deleteButtonHTML}
+            `;
+
+            const delBtn = card.querySelector('.delete-post-btn');
+            if (delBtn) {
+                delBtn.onclick = () => {
+                    if (confirm("Permanently wipe this HR directive update?")) {
+                        let currentNews = JSON.parse(localStorage.getItem('myHRNews')) || [];
+                        currentNews = currentNews.filter(item => item.id !== post.id);
+                        localStorage.setItem('myHRNews', JSON.stringify(currentNews));
+                        renderHRFeed(currentNews);
+                    }
+                };
+            }
+
+            feedContainer.appendChild(card);
+        });
+    }
+
+    function escapeHTML(str) {
+        return str.replace(/[&<>'"]/g, 
+            tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+        );
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Professional Dashboard</title>
+    <style> 
+        .card { transition: cubic-bezier(0.39, 0.575, 0.565, 1); }
+        .card:hover { transform: scale(1.05); }
+
+        :root { 
+            --primary: #007bff; 
+            --dark-bg: #0f0f0f; 
+            --sidebar-bg: #1a1a1a;
+            --card-bg: #252525;
+            --text: #ffffff;
+            --gold: #edb92e;
+            --manager-blue: #00d4ff;
+            --family-purple: #a55eea;
+            --brother-green: #26de81;
+        }
+        
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--sidebar-bg); padding: 20px; display: flex; flex-direction: column; border-right: 1px solid #333; }
+        .sidebar h2 { color: var(--primary); font-size: 24px; margin-bottom: 30px; letter-spacing: 1px; }
+
+        .nav-item { padding: 12px; margin: 5px 0; border-radius: 8px; cursor: pointer; transition: 0.3s; color: #bbb; text-decoration: none; font-size: 15px; display: block; }
+        .nav-item:hover, .nav-item.active { background: var(--primary); color: white; }
+
+        .section-label { font-size: 11px; font-weight: bold; margin: 20px 0 10px 10px; display: block; letter-spacing: 1px; }
+        #adminTools, #managerTools, #familyTools { border-top: 1px solid #333; padding-top: 10px; display: none; }
+
+        /* Main Content */
+        .main-content { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #333; }
+
+        /* Badges System */
+        .badge-group { display: flex; gap: 8px; align-items: center; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; white-space: nowrap; }
+        
+        .badge-founder { background: var(--gold); color: black; border: 1px solid var(--gold); }
+        .badge-manager { background: transparent; color: var(--manager-blue); border: 1px solid var(--manager-blue); }
+        .badge-admin { background: var(--primary); color: white; }
+        .badge-family { background: var(--family-purple); color: white; }
+        .badge-bro { background: var(--brother-green); color: black; }
+        .badge-worker { background: #444; color: #ccc; }
+        .verified-check { color: #28a745; font-size: 16px; margin-left: 5px; }
+
+        .logout { margin-top: auto; background: #cc0000; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .logout:hover { background: #ff0000; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>MEZAWY</h2>
+        <div class="nav-item active">Dashboard</div>
+        <div class="nav-item">Video Projects</div>
+        <a href="account_panel.html" class="nav-item">Account Panel</a>
+        
+        <div id="familyTools">
+            <span class="section-label" style="color: var(--family-purple)">FAMILY NETWORK</span>
+            <div class="nav-item" style="color: var(--family-purple)" onclick="window.location.href='family_feed.html'">Family Feed</div>
+        </div>
+
+        <div id="managerTools">
+            <span class="section-label" style="color: var(--manager-blue)">MANAGER PANEL</span>
+            <div class="nav-item" style="color: #ffffff" onclick="window.location.href='newsweb.html'">News</div>
+        </div>
+
+        <div id="adminTools">
+            <span class="section-label" style="color: var(--gold)">SYSTEM ADMIN</span>
+            <div class="nav-item" style="color: var(--gold)" onclick="window.location.href='accounts_admin.html'">Manage Accounts</div>
+            <div class="nav-item" style="color: var(--gold)" onclick="window.location.href='firebase_informations.html'">Firebase Setup</div>
+        </div>
+
+        <button class="logout" id="logoutBtn">Log Out</button>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Workspace</h1>
+            <div id="userInfo" style="display: flex; align-items: center; gap: 15px;">
+                <div id="badgeContainer" class="badge-group"></div>
+                <span id="userEmail" style="color: #888; font-size: 14px;"></span>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card" style="background: var(--card-bg); padding: 25px; border-radius: 12px; border-left: 4px solid var(--primary);">
+                <h3 style="margin: 0; color: var(--primary);">System Status</h3>
+                <p style="color: #ccc;">All systems operational. Welcome back.</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Roles Definition
+        const OWNERS = ["ischooltech12333e@gmail.com","salimabdelwahab61@gmail.com"];
+        const MANAGERS = ["nasotech1@gmail.com","simogaming977@gmail.com","asserelgretly93@gmail.com"];
+        const DADS = ["serag.fathy2012@gmail.com"];
+        const MOMS = ["red.romantic_heart@gmail.com"];
+        const BROTHERS = [];
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const email = user.email;
+                document.getElementById('userEmail').innerText = email;
+                
+                const adminTools = document.getElementById('adminTools');
+                const managerTools = document.getElementById('managerTools');
+                const familyTools = document.getElementById('familyTools');
+                const badgeContainer = document.getElementById('badgeContainer');
+
+                let badgeHTML = "";
+
+                // 1. Check Family Roles First
+                let isFamily = false;
+                if (DADS.includes(email)) { badgeHTML += `<span class="badge badge-family">Family / Dad</span>`; isFamily = true; }
+                if (MOMS.includes(email)) { badgeHTML += `<span class="badge badge-family">Family / Mom</span>`; isFamily = true; }
+                if (BROTHERS.includes(email)) { badgeHTML += `<span class="badge badge-bro">Family / Bro</span>`; isFamily = true; }
+
+                if (isFamily) { familyTools.style.display = "block"; }
+
+                // 2. Check Professional Roles
+                if (OWNERS.includes(email)) {
+                    badgeHTML += `
+                        <span class="badge badge-founder">Founder & Owner</span>
+                        <span class="badge badge-manager">Manager</span>
+                        <span class="badge badge-admin">Admin</span>
+                        <span class="verified-check">✅</span>
+                    `;
+                    adminTools.style.display = "block";
+                    managerTools.style.display = "block";
+                } 
+                else if (MANAGERS.includes(email)) {
+                    badgeHTML += `<span class="badge badge-manager" style="background: var(--manager-blue); color: black;">Manager</span>`;
+                    managerTools.style.display = "block";
+                } 
+                else if (!isFamily) {
+                    badgeHTML += `<span class="badge badge-worker">Worker</span>`;
+                }
+
+                badgeContainer.innerHTML = badgeHTML;
+                
+            } else {
+                window.location.href = "login.html";
+            }
+        });
+
+        document.getElementById('logoutBtn').onclick = () => {
+            signOut(auth).then(() => window.location.href = "login.html");
+        };
+
+        console.log("Login verified. System active.");
+
+        // PUT THIS IN YOUR DASHBOARD SCRIPT
+firebase.auth().onAuthStateChanged(user => {
+    if (user) {
+        const emailKey = user.email.replace(/\./g, ',');
+
+        // REAL-TIME BAN MONITOR
+        firebase.firestore().collection("system_status").doc(emailKey).onSnapshot(doc => {
+            if (doc.exists && doc.data().status === "banned") {
+                
+                // 1. Force the status indicator to Red
+                const statusDot = document.querySelector('.status-circle'); 
+                if(statusDot) statusDot.style.background = "red";
+
+                // 2. Clear Dashboard and show Ban Screen
+                document.body.innerHTML = `
+                    <div style="height:100vh; background:#000; color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:sans-serif;">
+                        <div style="font-size:80px;">🚫</div>
+                        <h1 style="color:#ff4d4d; font-size:40px; margin:10px 0;">ACCESS BANNED</h1>
+                        <p style="color:#666;">This account has been suspended by Mezawy Administration.</p>
+                        <button onclick="firebase.auth().signOut()" style="margin-top:20px; background:#222; color:white; border:1px solid #444; padding:10px 20px; cursor:pointer; border-radius:5px;">Logout</button>
+                    </div>
+                `;
+                document.body.style.background = "black";
+            }
+        });
+    }
+});
+
+// 1. Monitor the user's ban status in real-time
+auth.onAuthStateChanged(user => {
+    if (user) {
+        // We replace dots with commas because Firebase IDs can't have dots
+        const emailKey = user.email.replace(/\./g, ',');
+
+        db.collection("system_status").doc(emailKey).onSnapshot(doc => {
+            if (doc.exists && doc.data().status === "banned") {
+                console.log("BAN DETECTED: Executing lock sequence...");
+
+                // 2. Change the status circle to Red
+                // Make sure your circle has the class 'status-circle'
+                const statusCircle = document.querySelector('.status-circle');
+                if (statusCircle) {
+                    statusCircle.style.backgroundColor = "red";
+                    statusCircle.style.boxShadow = "0 0 10px red";
+                }
+
+                // 3. Lock the screen immediately
+                document.body.innerHTML = `
+                    <div style="height:100vh; background:#000; color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:sans-serif; text-align:center;">
+                        <div style="font-size:100px; margin-bottom:20px;">🚫</div>
+                        <h1 style="color:#ff4d4d; font-size:40px; letter-spacing:2px;">ACCESS DENIED</h1>
+                        <p style="color:#888; max-width:400px; line-height:1.6;">
+                            This account (@${user.email.split('@')[0]}) has been blacklisted by the System Owner.
+                        </p>
+                        <button onclick="logoutNow()" style="margin-top:30px; padding:12px 30px; background:transparent; color:white; border:1px solid #444; border-radius:5px; cursor:pointer; font-weight:bold;">
+                            EXIT SYSTEM
+                        </button>
+                    </div>
+                `;
+                document.body.style.background = "black";
+            }
+        });
+    }
+});
+
+function logoutNow() {
+    auth.signOut().then(() => {
+        window.location.href = "login.html";
+    });
+}
+
+// Ensure this runs after firebase-auth and firebase-firestore scripts
+auth.onAuthStateChanged(user => {
+    if (user) {
+        console.log("Security System: Monitoring " + user.email);
+        
+        // 1. Sanitize Email (dots to commas) and lowercase it
+        const emailKey = user.email.toLowerCase().replace(/\./g, ',');
+
+        // 2. Real-time listener
+        db.collection("system_status").doc(emailKey).onSnapshot(doc => {
+            if (doc.exists) {
+                const data = doc.data();
+                console.log("Security Check:", data.status);
+
+                if (data.status === "banned") {
+                    executeLockSequence(user.email);
+                }
+            } else {
+                console.log("Security Check: Clear. No ban record found.");
+            }
+        }, error => {
+            console.error("Security System Error:", error);
+        });
+    }
+});
+
+function executeLockSequence(userEmail) {
+    // 1. Force Status Circle to Red
+    const statusCircle = document.querySelector('.status-circle');
+    if (statusCircle) {
+        statusCircle.style.backgroundColor = "#ff4d4d";
+        statusCircle.style.boxShadow = "0 0 15px #ff4d4d";
+    }
+
+    // 2. Wipe Page and Show Ban Screen
+    document.body.innerHTML = `
+        <div style="height:100vh; background:#000; color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:'Segoe UI', sans-serif; text-align:center;">
+            <div style="font-size:100px; margin-bottom:20px; filter: drop-shadow(0 0 20px red);">🚫</div>
+            <h1 style="color:#ff4d4d; font-size:48px; margin:0; letter-spacing:3px; font-weight:900;">BANNED</h1>
+            <div style="width:50px; height:2px; background:#ff4d4d; margin:20px auto;"></div>
+            <p style="color:#888; max-width:450px; line-height:1.6; font-size:18px;">
+                The account <span style="color:white; font-weight:bold;">${userEmail}</span> has been permanently blacklisted from the Mezawy network.
+            </p>
+            <button onclick="window.location.href='login.html'" style="margin-top:40px; padding:15px 40px; background:#ff4d4d; color:white; border:none; border-radius:50px; cursor:pointer; font-weight:bold; transition:0.3s; box-shadow: 0 4px 15px rgba(255, 77, 77, 0.3);">
+                RETURN TO LOGIN
+            </button>
+        </div>
+    `;
+    document.body.style.background = "black";
+    
+    // Prevent scrolling
+    document.body.style.overflow = "hidden";
+}
+    </script>
+</body>
+</html>

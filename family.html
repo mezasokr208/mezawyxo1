@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Profile Settings</title>
+    
+    <style>html { display: none; background: #0f0f0f; }</style>
+
+    <style>
+        :root { 
+            --primary: #007bff; --dark-bg: #0b0b0b; --card-bg: #161616;
+            --input-bg: #222; --text: #ffffff; --gold: #edb92e;
+            --cyan: #00d4ff; --family-purple: #a55eea; --error: #ff4d4d;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; background: var(--dark-bg); color: var(--text); 
+            margin: 0; display: flex; align-items: flex-start; min-height: 100vh; padding: 40px; 
+        }
+
+        .container {
+            width: 100%; max-width: 380px; background: var(--card-bg); padding: 30px;
+            border-radius: 20px; border: 1px solid #2a2a2a; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .profile-header { text-align: center; margin-bottom: 25px; }
+        
+        .pfp-wrapper { position: relative; display: inline-block; cursor: pointer; }
+        #userPfp { 
+            width: 110px; height: 110px; border-radius: 50%; border: 3px solid var(--primary); 
+            object-fit: cover; background: #333; transition: 0.3s;
+        }
+        
+        h1 { margin: 15px 0 8px; font-size: 22px; color: #fff; }
+
+        /* ROLE BADGES UNDER NAME */
+        .role-badges-container {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .mini-badge {
+            font-size: 9px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .bg-gold { background: var(--gold); color: #000; }
+        .bg-cyan { background: var(--cyan); color: #000; }
+        .bg-family { background: var(--family-purple); color: #fff; }
+        .bg-default { background: #333; color: #aaa; }
+
+        .handle { font-size: 13px; font-weight: bold; margin-bottom: 15px; opacity: 0.8; }
+
+        .settings-section { margin-top: 15px; padding-top: 20px; border-top: 1px solid #222; }
+        .field-group { margin-bottom: 15px; }
+        label { display: block; font-size: 10px; color: #555; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; }
+        
+        input { 
+            width: 100%; padding: 12px; background: var(--input-bg); border: 1px solid #333; 
+            border-radius: 8px; color: white; box-sizing: border-box; font-size: 14px; outline: none;
+        }
+
+        #ownerOnlyField, #managerOnlyField, #familyOnlyField { display: none; margin-bottom: 20px; padding: 15px; border-radius: 10px; border: 1px dashed; }
+        #ownerOnlyField { background: rgba(237, 185, 46, 0.05); border-color: var(--gold); }
+        #managerOnlyField { background: rgba(0, 212, 255, 0.05); border-color: var(--cyan); }
+        #familyOnlyField { background: rgba(165, 94, 234, 0.05); border-color: var(--family-purple); }
+
+        .btn-save { 
+            width: 100%; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; 
+            border: none; background: var(--primary); color: white; transition: 0.3s; font-size: 15px;
+        }
+        .btn-save:hover { filter: brightness(1.1); }
+        #statusMsg { font-size: 12px; margin-top: 12px; text-align: center; font-weight: bold; min-height: 1.5em; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="profile-header">
+            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            <div class="pfp-wrapper" onclick="document.getElementById('fileInput').click()">
+                <img id="userPfp" src="" alt="Profile">
+            </div>
+            
+            <h1 id="userDisplayName">...</h1>
+            
+            <div class="role-badges-container" id="roleBadges">
+                </div>
+
+            <p class="handle" id="userHandle">@username</p>
+        </div>
+
+        <div class="settings-section">
+            <div id="ownerOnlyField">
+                <label style="color: var(--gold);">Founder Username (@)</label>
+                <input type="text" id="ownerInput" maxlength="10">
+            </div>
+
+            <div id="managerOnlyField">
+                <label style="color: var(--cyan);">Manager Username (@)</label>
+                <input type="text" id="managerInput" maxlength="10">
+            </div>
+
+            <div id="familyOnlyField">
+                <label style="color: var(--family-purple);">Family Member Username (@)</label>
+                <input type="text" id="familyInput" maxlength="10">
+            </div>
+
+            <div class="field-group">
+                <label>Display Name</label>
+                <input type="text" id="editName">
+            </div>
+            
+            <div id="statusMsg"></div>
+            <button class="btn-save" onclick="saveProfile()">Save Changes</button>
+            <a href="job_dashboard.html" style="display:block; text-align:center; color:#666; font-size:12px; margin-top:15px; text-decoration:none;">← Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const OWNERS = ["ischooltech12333e@gmail.com", "salimabdelwahab61@gmail.com"];
+        const MANAGERS = ["nasotech1@gmail.com", "simogaming977@gmail.com", "asserelgretly93@gmail.com"];
+        const DADS = ["ischooltech12333e@gmail.com"];
+        const MOMS = ["red.romantic_heart@gmail.com"];
+        const BROTHERS = ["nasotech1@gmail.com", "asserelgretly93@gmail.com"];
+        
+        let tempImageData = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.documentElement.style.display = "block";
+                syncUI(user);
+            } else { window.location.href = "login.html"; }
+        });
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    tempImageData = event.target.result;
+                    document.getElementById('userPfp').src = tempImageData;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function syncUI(user) {
+            const email = user.email;
+            const isOwner = OWNERS.includes(email);
+            const isManager = MANAGERS.includes(email);
+            const isDad = DADS.includes(email);
+            const isMom = MOMS.includes(email);
+            const isBro = BROTHERS.includes(email);
+
+            const badgeBox = document.getElementById('roleBadges');
+            let badgeHTML = "";
+            let roleColor = "var(--primary)";
+
+            // Build badges and determine primary color
+            if (isOwner) { 
+                badgeHTML += `<span class="mini-badge bg-gold">FOUNDER & OWNER ✅ </span>`; 
+                roleColor = "var(--gold)";
+            }
+            if (isManager) { 
+                badgeHTML += `<span class="mini-badge bg-cyan">Manager</span>`;
+                if(!isOwner) roleColor = "var(--cyan)";
+            }
+            if (isDad) { badgeHTML += `<span class="mini-badge bg-family"> Family / Dad</span>`; roleColor = isOwner ? roleColor : "var(--family-purple)"; }
+            if (isMom) { badgeHTML += `<span class="mini-badge bg-family">Family / Mom</span>`; roleColor = isOwner ? roleColor : "var(--family-purple)"; }
+            if (isBro) { badgeHTML += `<span class="mini-badge bg-family">Family / Brother</span>`; roleColor = isManager ? roleColor : "var(--family-purple)"; }
+
+            if (badgeHTML === "") badgeHTML = `<span class="mini-badge bg-default">Worker</span>`;
+            badgeBox.innerHTML = badgeHTML;
+
+            // UI Adjustments
+            document.getElementById('ownerOnlyField').style.display = isOwner ? "block" : "none";
+            document.getElementById('managerOnlyField').style.display = isManager ? "block" : "none";
+            document.getElementById('familyOnlyField').style.display = (isDad || isMom || isBro) ? "block" : "none";
+
+            const savedPhoto = localStorage.getItem(`pfp_${email}`);
+            document.getElementById('userPfp').src = savedPhoto || user.photoURL || `https://ui-avatars.com/api/?name=${email}&background=007bff&color=fff`;
+            document.getElementById('userPfp').style.borderColor = roleColor;
+
+            const rawData = user.displayName || "";
+            let [displayName, username] = rawData.includes("|") ? rawData.split("|").map(s => s.trim()) : [rawData, email.split('@')[0]];
+
+            document.getElementById('userDisplayName').innerText = displayName || "Mezawy Member";
+            document.getElementById('userHandle').innerText = "@" + username;
+            document.getElementById('userHandle').style.color = roleColor;
+            document.getElementById('editName').value = displayName;
+
+            if (isOwner) document.getElementById('ownerInput').value = username;
+            if (isManager) document.getElementById('managerInput').value = username;
+            if (isDad || isMom || isBro) document.getElementById('familyInput').value = username;
+        }
+
+        window.saveProfile = async function() {
+            const status = document.getElementById('statusMsg');
+            const user = auth.currentUser;
+            if(!user) return;
+
+            let userVal = user.email.split('@')[0];
+            if (OWNERS.includes(user.email)) userVal = document.getElementById('ownerInput').value;
+            else if (MANAGERS.includes(user.email)) userVal = document.getElementById('managerInput').value;
+            else if (DADS.includes(user.email) || MOMS.includes(user.email) || BROTHERS.includes(user.email)) userVal = document.getElementById('familyInput').value;
+            
+            let nameVal = document.getElementById('editName').value;
+
+            if (userVal !== userVal.toLowerCase() || !/^[a-z0-9]+$/.test(userVal)) {
+                status.style.color = "var(--error)";
+                status.innerText = "❌ Username must be lowercase/numbers!";
+                return;
+            }
+
+            try {
+                status.style.color = "var(--gold)";
+                status.innerText = "Saving...";
+
+                if (tempImageData) { localStorage.setItem(`pfp_${user.email}`, tempImageData); }
+
+                await updateProfile(user, { displayName: `${nameVal} | ${userVal}` });
+
+                status.style.color = "#28a745";
+                status.innerText = "✅ Profile Updated!";
+                syncUI(auth.currentUser);
+            } catch (e) {
+                status.style.color = "var(--error)";
+                status.innerText = "Error: " + e.message;
+            }
+        };
+    </script>
+</body>
+</html>

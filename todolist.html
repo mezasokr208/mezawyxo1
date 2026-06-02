@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Missions & Tasks</title>
+    <style>
+        :root { 
+            --primary: #007bff; 
+            --dark-bg: #0f0f0f; 
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --gold: #edb92e;
+            --success-green: #28a745;
+            --border-color: #333;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--dark-bg); 
+            color: var(--text); 
+            margin: 0; 
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 30px; 
+            padding-bottom: 20px; 
+            border-bottom: 1px solid var(--border-color); 
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 0.5px;
+        }
+
+        .back-btn { 
+            padding: 10px 20px; 
+            background: #2a2a2a; 
+            color: var(--primary); 
+            text-decoration: none; 
+            border-radius: 8px; 
+            border: 1px solid var(--border-color); 
+            font-weight: bold; 
+            transition: 0.3s; 
+        }
+        
+        .back-btn:hover { 
+            background: var(--border-color); 
+            color: white; 
+            border-color: var(--primary); 
+        }
+
+        .mission-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .mission-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-left: 5px solid var(--gold);
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s ease;
+        }
+
+        .mission-card:hover {
+            transform: translateX(4px);
+        }
+
+        .mission-info {
+            flex: 1;
+            padding-right: 20px;
+        }
+
+        .mission-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .mission-desc {
+            font-size: 14px;
+            color: #aaa;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .status-checkbox {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: var(--success-green);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>Daily Missions Node</h1>
+            <span style="font-size: 12px; color: #666;">SYNCHRONIZED TARGETS FOR ALL PERSONNEL</span>
+        </div>
+        <a href="job_dashboard.html" class="back-btn">← Back to Dashboard</a>
+    </div>
+
+    <div class="mission-grid">
+        <div class="mission-card" style="border-left-color: var(--primary);">
+            <div class="mission-info">
+                <div class="mission-title">Mission 01: Systems Check & Architecture Initialization</div>
+                <p class="mission-desc">Perform validation routines on the active Firebase modules, audit security rules logs, and confirm real-time syncing endpoints.</p>
+            </div>
+            <input type="checkbox" class="status-checkbox">
+        </div>
+
+        <div class="mission-card" style="border-left-color: var(--gold);">
+            <div class="mission-info">
+                <div class="mission-title">Mission 02: Account Database Reconciliation</div>
+                <p class="mission-desc">Audit credentials stored across administrative clearance profiles to confirm all workforce data structures map properly to system targets.</p>
+            </div>
+            <input type="checkbox" class="status-checkbox">
+        </div>
+
+        <div class="mission-card" style="border-left-color: #a55eea;">
+            <div class="mission-info">
+                <div class="mission-title">Mission 03: Corporate Directive Broadcast Broadcast Review</div>
+                <p class="mission-desc">Inspect recent communications dispatched to the HR Secure Feed node. Insulate parameters to keep restricted operational announcements localized.</p>
+            </div>
+            <input type="checkbox" class="status-checkbox">
+        </div>
+
+        <div class="mission-card" style="border-left-color: #17a2b8;">
+            <div class="mission-info">
+                <div class="mission-title">Mission 04: Terminal Interface Optimization</div>
+                <p class="mission-desc">Refine responsive asset behaviors across workspace management grids to maximize script initialization times during standard processing loads.</p>
+            </div>
+            <input type="checkbox" class="status-checkbox">
+        </div>
+
+        <div class="mission-card" style="border-left-color: var(--success-green);">
+            <div class="mission-info">
+                <div class="mission-title">Mission 05: Clearance Node Evaluation</div>
+                <p class="mission-desc">Verify structural execution protocols for standard user accounts, confirming restricted functions scale out and execute safely depending on assigned clearances.</p>
+            </div>
+            <input type="checkbox" class="status-checkbox">
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

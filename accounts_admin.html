@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Mezawy Accounts</title>
+    
+    <style>
+        html { display: none; background: #0f0f0f; } 
+    </style>
+
+    <style>
+        :root { 
+            --primary: #007bff; 
+            --dark: #0f0f0f; 
+            --card-bg: #1a1a1a; 
+            --gold: #edb92e; 
+            --danger: #ff4d4d; 
+            --success: #28a745; 
+            --manager: #00d4ff;
+            --hr-cyan: #17a2b8;
+            --family: #a55eea; /* Purple for Family */
+            --brother: #26de81; /* Green for Brother */
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; padding: 40px; margin: 0; }
+        
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .dash-btn { padding: 10px 20px; background: #2a2a2a; color: var(--primary); text-decoration: none; border-radius: 8px; border: 1px solid #333; font-weight: bold; transition: 0.3s; }
+        .dash-btn:hover { background: #333; color: white; border-color: var(--primary); }
+
+        .add-account-form { background: var(--card-bg); padding: 20px; border-radius: 12px; margin-bottom: 30px; border: 1px solid #333; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+        input, select { padding: 10px; border-radius: 6px; border: 1px solid #333; background: #2a2a2a; color: white; outline: none; }
+        .add-btn { background: var(--success); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; height: 40px; }
+        
+        .account-table { width: 100%; border-collapse: collapse; background: var(--card-bg); border-radius: 12px; overflow: hidden; }
+        .account-table th, .account-table td { padding: 15px; text-align: left; border-bottom: 1px solid #333; }
+        .account-table th { background: #222; color: var(--gold); font-size: 11px; text-transform: uppercase; }
+        
+        .pwd-text { color: var(--success); font-family: monospace; font-weight: bold; }
+        .uid-text { font-size: 10px; color: #666; word-break: break-all; }
+        
+        /* Badges */
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; display: inline-block; }
+        .badge-owner { background: var(--gold); color: black; }
+        .badge-manager { background: var(--manager); color: black; }
+        .badge-hr { background: var(--hr-cyan); color: white; }
+        .badge-family { background: var(--family); color: white; }
+        .badge-bro { background: var(--brother); color: black; }
+        .badge-worker { background: #333; color: var(--primary); border: 1px solid var(--primary); }
+        
+        .delete-btn { background: none; border: 1px solid var(--danger); color: var(--danger); padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .delete-btn:hover { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-header">
+        <h1>Welcome back, Boss</h1>
+        <a href="job_dashboard.html" class="dash-btn">← Back to Dashboard</a>
+    </div>
+
+    <div class="add-account-form">
+        <div class="input-group"><label>Email</label><input type="email" id="newEmail" placeholder="worker@mail.com"></div>
+        <div class="input-group">
+            <label>Role</label>
+            <select id="newRole">
+                <option value="worker">Worker</option>
+                <option value="manager">Manager</option>
+                <option value="hr">HR Representative</option>
+                <option value="owner">Owner</option>
+                <option value="dad">Family / Dad</option>
+                <option value="mom">Family / Mom</option>
+                <option value="bro">Family / Bro</option>
+            </select>
+        </div>
+        <div class="input-group"><label>Password</label><input type="text" id="newPass" placeholder="Pass123"></div>
+        <div class="input-group"><label>UID</label><input type="text" id="newUID" placeholder="User ID"></div>
+        <button class="add-btn" onclick="addNewAccount()">+ Add Account</button>
+    </div>
+
+    <table class="account-table">
+        <thead>
+            <tr>
+                <th>User Email</th>
+                <th>Role</th>
+                <th>Password</th>
+                <th>User UID</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="workerList">
+            <tr>
+                <td>ischooltech12333e@gmail.com</td>
+                <td><span class="badge badge-owner">FOUNDER & OWNER / ✅</span></td>
+                <td class="pwd-text">ASD@2016</td>
+                <td class="uid-text">spUuIyA40DeGRronP3euVHnrYdE2</td>
+                <td><span style="color:#444; font-size:10px;">Protected</span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        
+        const OWNERS = ["ischooltech12333e@gmail.com","salimabdelwahab61@gmail.com"];
+        const MANAGERS = ["nasotech1@gmail.com"]; 
+
+        onAuthStateChanged(auth, (user) => {
+            if (user && (OWNERS.includes(user.email.toLowerCase()) || MANAGERS.includes(user.email.toLowerCase()))) {
+                document.documentElement.style.display = "block";
+                loadSavedWorkers();
+            } else {
+                document.documentElement.innerHTML = "";
+                window.location.href = "job_dashboard.html";
+            }
+        });
+
+        window.addNewAccount = function() {
+            const email = document.getElementById('newEmail').value.trim();
+            const pass = document.getElementById('newPass').value.trim();
+            const rawRole = document.getElementById('newRole').value;
+            const uid = document.getElementById('newUID').value.trim() || "ID-" + Math.floor(Math.random() * 10000);
+
+            if (!email || !pass) return alert("Enter Email and Password");
+
+            let finalRole = "";
+            let badgeClass = "";
+
+            if (rawRole === "owner") {
+                finalRole = "FOUNDER & OWNER / ✅";
+                badgeClass = "badge-owner";
+            } else if (rawRole === "manager") {
+                finalRole = "Manager";
+                badgeClass = "badge-manager";
+            } else if (rawRole === "hr") {
+                finalRole = "HR";
+                badgeClass = "badge-hr";
+            } else if (rawRole === "dad") {
+                finalRole = "Family / Dad";
+                badgeClass = "badge-family";
+            } else if (rawRole === "mom") {
+                finalRole = "Family / Mom";
+                badgeClass = "badge-family";
+            } else if (rawRole === "bro") {
+                finalRole = "Family / Bro";
+                badgeClass = "badge-bro";
+            } else {
+                finalRole = "Worker";
+                badgeClass = "badge-worker";
+            }
+
+            const accountObj = { id: Date.now(), email, pass, uid, roleTitle: finalRole, badge: badgeClass };
+            let accounts = JSON.parse(localStorage.getItem('myWorkers')) || [];
+            accounts.push(accountObj);
+            localStorage.setItem('myWorkers', JSON.stringify(accounts));
+
+            renderWorker(accountObj);
+            
+            document.getElementById('newEmail').value = "";
+            document.getElementById('newPass').value = "";
+            document.getElementById('newUID').value = "";
+        };
+
+        function loadSavedWorkers() {
+            const accounts = JSON.parse(localStorage.getItem('myWorkers')) || [];
+            accounts.forEach(acc => renderWorker(acc));
+        }
+
+        function renderWorker(acc) {
+            const listBody = document.getElementById('workerList');
+            const row = document.createElement('tr');
+            row.id = `row-${acc.id}`;
+            row.innerHTML = `
+                <td>${acc.email}</td>
+                <td><span class="badge ${acc.badge}">${acc.roleTitle}</span></td>
+                <td class="pwd-text">${acc.pass}</td>
+                <td class="uid-text">${acc.uid}</td>
+                <td><button class="delete-btn" onclick="deleteWorker(${acc.id})">Delete</button></td>
+            `;
+            listBody.appendChild(row);
+        }
+
+        window.deleteWorker = function(id) {
+            if (confirm("Delete this account forever?")) {
+                const element = document.getElementById(`row-${id}`);
+                if(element) element.remove();
+                let accounts = JSON.parse(localStorage.getItem('myWorkers')) || [];
+                accounts = accounts.filter(a => a.id !== id);
+                localStorage.setItem('myWorkers', JSON.stringify(accounts));
+            }
+        };
+    </script>
+</body>
+</html>

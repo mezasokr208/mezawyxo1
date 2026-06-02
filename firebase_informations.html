@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mezawy | Firebase Info</title>
+    <style>
+        :root { 
+            --primary: #007bff; 
+            --dark-bg: #0f0f0f; 
+            --sidebar-bg: #1a1a1a;
+            --card-bg: #252525;
+            --text: #ffffff;
+            --gold: #edb92e;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--dark-bg); 
+            color: var(--text); 
+            margin: 0; 
+            display: flex; 
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #333;
+        }
+
+        .sidebar h2 { color: var(--primary); font-size: 24px; margin-bottom: 30px; letter-spacing: 1px; }
+
+        .nav-item {
+            padding: 12px;
+            margin: 5px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            color: #bbb;
+            text-decoration: none;
+            font-size: 15px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Admin Only Section */
+        #adminTools {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+            display: none; 
+        }
+        .admin-label { color: var(--gold); font-size: 12px; font-weight: bold; margin-bottom: 10px; display: block; }
+
+        .main-content {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #333;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 5px;
+            text-transform: uppercase;
+        }
+        .badge-owner { background: var(--gold); color: black; }
+        .badge-admin { background: var(--primary); color: white; }
+        .badge-verified { color: #28a745; font-size: 16px; }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+        }
+        .card h3 { margin-top: 0; color: var(--primary); font-size: 18px; }
+        .card p { color: #ccc; font-size: 14px; line-height: 1.6; }
+
+        button.logout {
+            margin-top: auto;
+            background: #cc0000;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+<hr>apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+    </h1>
+    <hr>authDomain: "job-work-1.firebaseapp.com",</hr>
+    <hr>projectId: "job-work-1",</hr>
+    <hr>storageBucket: "job-work-1.firebasestorage.app",</hr>
+    <hr>messagingSenderId: "307228701386",</hr>
+    <hr>appId: "1:307228701386:web:1be75115cc67ab0491ba33"</hr>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGg45i40BJjG0xhfOfsr17v6jOGHdcQKU",
+            authDomain: "job-work-1.firebaseapp.com",
+            projectId: "job-work-1",
+            storageBucket: "job-work-1.firebasestorage.app",
+            messagingSenderId: "307228701386",
+            appId: "1:307228701386:web:1be75115cc67ab0491ba33"
+        };
+    
+        const app = initializeApp(firebaseConfig);
+        
+    
+        const OWNER_EMAIL = "nasotech2@gmail.com"; 
+    
+        onAuthStateChanged(auth, (user) => {
+            if (!user || user.email !== OWNER_EMAIL) {
+                window.location.href = "job_dashboard.html";
+            } else {
+                console.log("Admin Verified. Loading data...");
+                loadWorkers(); // This calls the function below
+            }
+        });
+    
+        
+ 
+        // 1. Protect the page (Only owner can see this)
+        onAuthStateChanged(auth, (user) => {
+            if (!user || user.email !== OWNER_EMAIL) {
+                alert("Access Denied: Admins Only");
+                window.location.href = "job_dashboard.html";
+            } else {
+                console.log("Admin Verified. Loading database...");
+                loadWorkers();
+            }
+        });
+
+        
+    </script>
+</head>
+<body>
